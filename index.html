@@ -4817,12 +4817,13 @@ const PACS=(function(){
 <style>
   .topbar .tb-acoes{margin-left:auto;display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex:0 1 auto;min-width:0}
   .topbar .tb-linha{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap}
-  .topbar .tb-linha #corLaudo{padding:5px 8px}
+  .topbar > #corLaudo{margin-left:auto;padding:5px 8px}   /* entre a esquerda e o bloco da direita (as duas margens automáticas dividem o espaço) */
 </style>
 <script>
 (function(){
   const bar=document.querySelector('.topbar'); if(!bar) return;
-  const LINHA1=['corLaudo','btnPACS','cfgOpen','helpOpen','btnPasta','btnBanco','btnSalvar'];   // configurar e guardar
+  const cor=document.getElementById('corLaudo');   // "Cor do laudo" fica no meio, fora do grupo da direita
+  const LINHA1=['btnPACS','cfgOpen','helpOpen','btnPasta','btnBanco','btnSalvar'];   // configurar e guardar
   const LINHA2=['btnPDF','btnImprimir','btnCopiarConcl','zoomOut','zoomIn','btnNovo'];          // gerar e usar o laudo
   const caixa=document.createElement('div'); caixa.className='tb-acoes';
   [LINHA1,LINHA2].forEach(ids=>{
@@ -4832,7 +4833,8 @@ const PACS=(function(){
   });
   // qualquer outro botão que tenha ficado solto à direita entra no fim da 1ª linha (não some)
   const sp=bar.querySelector('.sp');
-  if(sp){ let n=sp.nextElementSibling; while(n){ const prox=n.nextElementSibling; if(n.matches('button,select')) caixa.firstElementChild.appendChild(n); n=prox; } sp.remove(); }
+  if(sp){ let n=sp.nextElementSibling; while(n){ const prox=n.nextElementSibling; if(n!==cor && n.matches('button,select')) caixa.firstElementChild.appendChild(n); n=prox; } sp.remove(); }
+  if(cor) bar.appendChild(cor);
   bar.appendChild(caixa);
 })();
 </script>
