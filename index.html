@@ -253,7 +253,7 @@
   <button id="btnSalvar" title="Salvar paciente (Ctrl+S)">Salvar</button>
   <button id="btnPDF" title="Gerar PDF (Ctrl+Shift+S)">PDF</button>
   <button id="btnImprimir" title="Imprimir (Ctrl+P)">Imprimir</button>
-  <button id="btnCopiarConcl" title="Copiar a conclusão para a área de transferência (Ctrl+Shift+C)">📋 Copiar conclusão</button>
+  <button id="btnCopiarConcl" title="Copiar o resultado (tipo de exame, data, conclusão e principais medidas) para colar no prontuário (Ctrl+Shift+C)">📋 Copiar resultado</button>
   <button id="zoomOut">−</button><button id="zoomIn">+</button>
   <button id="btnNovo" title="Novo laudo (Ctrl+N)">Novo</button>
 </div>
@@ -3699,9 +3699,18 @@ async function copiarConclusao(){
   const paragrafos = Array.from(oConcl.querySelectorAll('p, textarea'))
     .map(el => el.tagName==='TEXTAREA' ? el.value : el.textContent.trim())
     .filter(Boolean);
-  // Pode ter um botão escondido — filtrar qualquer texto vindo de botões
-  const text = paragrafos.join('\n');
-  if(!text){ toast('Conclusão vazia — nada para copiar', true); return; }
+  // v.copia-74: formato para o prontuário do consultório —
+  //   linha 1: "Ecocardiograma transtorácico (dd/mm/aaaa): <conclusão>"
+  //   linha 2: principais medidas (Ao, DDVE, DSVE, Vol AE), só as preenchidas
+  const concl = paragrafos.join(' ').replace(/\s+/g,' ').trim();
+  if(!concl){ toast('Conclusão vazia — nada para copiar', true); return; }
+  const tipo = ($('modelo') && $('modelo').value==='transesofagico') ? 'Ecocardiograma transesofágico' : 'Ecocardiograma transtorácico';
+  const d = ($('pData') && $('pData').value) || '';
+  const dataBR = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : '';
+  const medida = (rot,id,un)=>{ const v=num(id); return v==null ? null : rot+' '+fmt(v, v%1 ? 1 : 0)+' '+un; };
+  const ehTee = $('modelo') && $('modelo').value==='transesofagico';   // Ecote: sem as medidas do transtorácico
+  const medidas = ehTee ? [] : [medida('Ao','AoRaiz','mm'), medida('DDVE','DDVE','mm'), medida('DSVE','DSVE','mm'), medida('Vol AE','AEvol','ml')].filter(Boolean);
+  const text = tipo + (dataBR ? ' ('+dataBR+')' : '') + ': ' + concl + (medidas.length ? '\n' + medidas.join(' | ') : '');
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       await navigator.clipboard.writeText(text);
@@ -3712,7 +3721,7 @@ async function copiarConclusao(){
       document.body.appendChild(ta); ta.select();
       document.execCommand('copy'); document.body.removeChild(ta);
     }
-    toast('Conclusão copiada ('+text.length+' caracteres)');
+    toast('Resultado copiado para a área de transferência');
   }catch(e){
     console.error('[CopiarConcl] Falha:', e);
     toast('Falha ao copiar: '+(e && e.message ? e.message : e), true);
