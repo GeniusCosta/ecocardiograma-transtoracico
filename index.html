@@ -3699,18 +3699,20 @@ async function copiarConclusao(){
   const paragrafos = Array.from(oConcl.querySelectorAll('p, textarea'))
     .map(el => el.tagName==='TEXTAREA' ? el.value : el.textContent.trim())
     .filter(Boolean);
-  // v.copia-74: formato para o prontuário do consultório —
-  //   linha 1: "Ecocardiograma transtorácico (dd/mm/aaaa): <conclusão>"
-  //   linha 2: principais medidas (Ao, DDVE, DSVE, Vol AE), só as preenchidas
-  const concl = paragrafos.join(' ').replace(/\s+/g,' ').trim();
-  if(!concl){ toast('Conclusão vazia — nada para copiar', true); return; }
-  const tipo = ($('modelo') && $('modelo').value==='transesofagico') ? 'Ecocardiograma transesofágico' : 'Ecocardiograma transtorácico';
+  // v.copia-76: formato para o prontuário do consultório —
+  //   "ECOCARDIOGRAMA TRANSTORÁCICO (dd/mm/aaaa):"
+  //   (linha em branco)
+  //   uma frase da conclusão por linha
+  //   (linha em branco) + principais medidas (Ao, DDVE, DSVE, Vol AE), só as preenchidas
+  const linhas = paragrafos.flatMap(p => String(p).split('\n')).map(l => l.replace(/\s+/g,' ').trim()).filter(Boolean);
+  if(!linhas.length){ toast('Conclusão vazia — nada para copiar', true); return; }
+  const tipo = ($('modelo') && $('modelo').value==='transesofagico') ? 'ECOCARDIOGRAMA TRANSESOFÁGICO' : 'ECOCARDIOGRAMA TRANSTORÁCICO';
   const d = ($('pData') && $('pData').value) || '';
   const dataBR = /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('/') : '';
   const medida = (rot,id,un)=>{ const v=num(id); return v==null ? null : rot+' '+fmt(v, v%1 ? 1 : 0)+' '+un; };
   const ehTee = $('modelo') && $('modelo').value==='transesofagico';   // Ecote: sem as medidas do transtorácico
   const medidas = ehTee ? [] : [medida('Ao','AoRaiz','mm'), medida('DDVE','DDVE','mm'), medida('DSVE','DSVE','mm'), medida('Vol AE','AEvol','ml')].filter(Boolean);
-  const text = tipo + (dataBR ? ' ('+dataBR+')' : '') + ': ' + concl + (medidas.length ? '\n' + medidas.join(' | ') : '');
+  const text = tipo + (dataBR ? ' ('+dataBR+')' : '') + ':\n\n' + linhas.join('\n') + (medidas.length ? '\n\n' + medidas.join(' | ') : '');
   try{
     if(navigator.clipboard && navigator.clipboard.writeText){
       await navigator.clipboard.writeText(text);
